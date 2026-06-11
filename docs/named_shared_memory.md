@@ -42,6 +42,28 @@ Returns:
 - file descriptor on success
 - `-1` on error
 
+What to pass:
+
+- `name`
+  - pass a name starting with `/`
+  - examples: `"/site_task2_shm"`, `"/12345-board"`
+- `oflag`
+  - `O_CREAT | O_RDWR` when the object should be created if needed and written to
+  - `O_CREAT | O_EXCL | O_RDWR` when creation must fail if the object already exists
+  - `O_RDWR` when another process already created it and you want read-write access
+  - `O_RDONLY` when you only need read access
+- `mode`
+  - permissions such as `0666`
+  - only meaningful when `O_CREAT` is present
+
+Typical calls:
+
+```c
+shm_open("/site_task2_shm", O_CREAT | O_RDWR, 0666);
+shm_open("/12345-board", O_RDWR, 0666);
+shm_open("/fresh_object", O_CREAT | O_EXCL | O_RDWR, 0666);
+```
+
 ### `shm_unlink`
 
 ```c
@@ -49,6 +71,16 @@ int shm_unlink(const char *name);
 ```
 
 Removes the name from the system.
+
+What to pass:
+
+- `name`
+  - the exact SHM name used with `shm_open()`
+
+When to use:
+
+- when the shared object should no longer be discoverable by new processes
+- usually done by the last logical owner
 
 ### `ftruncate`
 
@@ -58,6 +90,21 @@ int ftruncate(int fd, off_t length);
 
 Named SHM starts with length `0`, so you almost always need this before mapping.
 
+What to pass:
+
+- `fd`
+  - file descriptor returned by `shm_open()`
+- `length`
+  - number of bytes needed for the full shared structure
+
+Examples:
+
+```c
+ftruncate(shm_fd, sizeof(shared_data_t));
+ftruncate(shm_fd, sizeof(channel_t));
+ftruncate(shm_fd, SHM_SIZE);
+```
+
 ### `mmap`
 
 ```c
@@ -65,6 +112,15 @@ void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t off);
 ```
 
 Maps the SHM object into process memory.
+
+What to pass in SHM cases:
+
+- `addr`: `NULL`
+- `len`: same size you used with `ftruncate()`
+- `prot`: usually `PROT_READ | PROT_WRITE`
+- `flags`: `MAP_SHARED`
+- `fd`: descriptor from `shm_open()`
+- `off`: `0`
 
 ## Minimal Workflow
 

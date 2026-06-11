@@ -43,6 +43,33 @@ Returns:
 - pointer to semaphore on success
 - `SEM_FAILED` on error
 
+What to pass:
+
+- `name`
+  - pass a name starting with `/`
+  - good: `"/site_task2_sem"`, `"/sem_ch1"`
+  - bad: `"site_task2_sem"`, `"/a/b"`
+- `oflag`
+  - pass `O_CREAT` when the semaphore should be created if missing
+  - pass `O_CREAT | O_EXCL` when creation must fail if it already exists
+  - pass `0` when you only want to open an existing semaphore
+- `mode`
+  - pass `0666` when all cooperating processes should be able to open it
+  - pass `0644` when only the owner needs write permission
+  - ignored unless `O_CREAT` is present
+- `value`
+  - pass `1` for a binary semaphore, for example an init gate
+  - pass `N` for a counting semaphore, for example resource capacity
+  - ignored unless `O_CREAT` is present
+
+Typical calls:
+
+```c
+sem_open("/init_sem", O_CREAT, 0666, 1);          // one-time init gate
+sem_open("/keyboard_sem", O_CREAT, 0644, 10);     // capacity limiter
+sem_open("/init_sem", 0);                         // open existing semaphore
+```
+
 ### `sem_wait`
 
 ```c
@@ -50,6 +77,16 @@ int sem_wait(sem_t *sem);
 ```
 
 Blocks until the semaphore value is positive, then decrements it.
+
+What to pass:
+
+- `sem`
+  - pass the pointer returned by `sem_open()`
+
+When to use:
+
+- before entering a region limited by the semaphore
+- before one-time initialization guarded by a binary semaphore
 
 ### `sem_post`
 
@@ -59,6 +96,16 @@ int sem_post(sem_t *sem);
 
 Increments the semaphore and wakes a waiting process if needed.
 
+What to pass:
+
+- `sem`
+  - pass the same semaphore object you acquired with `sem_wait()`
+
+When to use:
+
+- after leaving the protected or capacity-limited region
+- after finishing initialization if other processes may continue
+
 ### `sem_close`
 
 ```c
@@ -66,6 +113,16 @@ int sem_close(sem_t *sem);
 ```
 
 Closes the current process handle.
+
+What to pass:
+
+- `sem`
+  - pass the handle from `sem_open()`
+
+When to use:
+
+- in every process that opened the semaphore
+- usually before process exit
 
 ### `sem_unlink`
 
@@ -75,6 +132,16 @@ int sem_unlink(const char *name);
 
 Removes the named semaphore from the system.
 
+What to pass:
+
+- `name`
+  - pass the exact semaphore name used with `sem_open()`
+
+When to use:
+
+- at cleanup time when the semaphore should disappear system-wide
+- at startup if you want to remove stale semaphores from an earlier crash
+
 ### `sem_getvalue`
 
 ```c
@@ -82,6 +149,13 @@ int sem_getvalue(sem_t *sem, int *sval);
 ```
 
 Reads the current counter value. Useful for debugging, rarely needed in task logic.
+
+What to pass:
+
+- `sem`
+  - semaphore handle
+- `sval`
+  - pointer to an `int` where the value should be stored
 
 ## Example 1: Binary Semaphore as Initialization Gate
 

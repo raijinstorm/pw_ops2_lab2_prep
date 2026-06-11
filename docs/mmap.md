@@ -38,6 +38,37 @@ Returns:
 - pointer to mapped memory
 - `MAP_FAILED` on error
 
+What to pass:
+
+- `addr`
+  - usually `NULL`
+  - pass a real address only when you specifically need a fixed mapping, which is not the case in these labs
+- `len`
+  - exact number of bytes to map
+  - examples: `sizeof(shared_data_t)`, `n * sizeof(int)`, `file_size`
+- `prot`
+  - `PROT_READ` for read-only access
+  - `PROT_WRITE` for write-only access
+  - `PROT_READ | PROT_WRITE` for read-write shared data
+- `flags`
+  - `MAP_SHARED` when writes must be visible to other processes or the underlying file
+  - `MAP_PRIVATE` when you want copy-on-write behavior
+  - `MAP_ANONYMOUS` when there is no backing file and the memory is just a shared region
+- `fd`
+  - a file descriptor from `open()` or `shm_open()`
+  - `-1` when using `MAP_ANONYMOUS`
+- `off`
+  - usually `0`
+  - should be page-aligned if non-zero
+
+Most common lab combinations:
+
+```c
+mmap(NULL, len, PROT_READ, MAP_SHARED, fd, 0);
+mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+```
+
 ### `munmap`
 
 ```c
@@ -45,6 +76,13 @@ int munmap(void *addr, size_t len);
 ```
 
 Removes the mapping.
+
+What to pass:
+
+- `addr`
+  - the exact pointer returned by `mmap()`
+- `len`
+  - the same length used in `mmap()`
 
 ### `msync`
 
@@ -58,6 +96,20 @@ Common flag:
 
 - `MS_SYNC`: wait until data is synchronized
 
+Other useful flags:
+
+- `MS_ASYNC`: schedule writeback but do not wait
+- `MS_INVALIDATE`: invalidate cached copies
+
+What to pass:
+
+- `addr`
+  - start of the mapped region, often the same pointer returned by `mmap()`
+- `len`
+  - number of bytes to flush
+- `flags`
+  - pass `MS_SYNC` in these labs when you want the file definitely updated before continuing
+
 ### `ftruncate`
 
 ```c
@@ -65,6 +117,14 @@ int ftruncate(int fd, off_t length);
 ```
 
 Resizes a file or SHM object before mapping it.
+
+What to pass:
+
+- `fd`
+  - descriptor from `open()` or `shm_open()`
+- `length`
+  - target size in bytes
+  - examples: `sizeof(shared_t)`, `n * LOG_LEN`, `m * k * sizeof(double)`
 
 ## Example 1: Map a File and Read It Like an Array
 

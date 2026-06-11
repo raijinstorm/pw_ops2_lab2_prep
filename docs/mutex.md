@@ -27,6 +27,14 @@ int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr);
 
 Initializes a mutex.
 
+What to pass:
+
+- `mutex`
+  - address of the mutex object
+- `attr`
+  - pass `NULL` for a simple thread-local mutex
+  - pass a configured attribute object for process-shared or robust mutexes
+
 ### `pthread_mutex_lock`
 
 ```c
@@ -34,6 +42,17 @@ int pthread_mutex_lock(pthread_mutex_t *mutex);
 ```
 
 Locks the mutex. Blocks if another owner currently holds it.
+
+What to pass:
+
+- `mutex`
+  - address of the mutex to acquire
+
+Return cases:
+
+- `0`: normal success
+- `EOWNERDEAD`: previous owner died while holding a robust mutex
+- other error code: failure, usually treat as fatal in these tasks
 
 ### `pthread_mutex_unlock`
 
@@ -43,6 +62,11 @@ int pthread_mutex_unlock(pthread_mutex_t *mutex);
 
 Unlocks the mutex.
 
+What to pass:
+
+- `mutex`
+  - the mutex currently locked by this thread or process
+
 ### `pthread_mutex_destroy`
 
 ```c
@@ -50,6 +74,11 @@ int pthread_mutex_destroy(pthread_mutex_t *mutex);
 ```
 
 Destroys the mutex after all users are done.
+
+What to pass:
+
+- `mutex`
+  - mutex object that is no longer in use
 
 ### `pthread_mutexattr_init`
 
@@ -59,6 +88,11 @@ int pthread_mutexattr_init(pthread_mutexattr_t *attr);
 
 Creates an attribute object.
 
+What to pass:
+
+- `attr`
+  - address of a `pthread_mutexattr_t` variable
+
 ### `pthread_mutexattr_setpshared`
 
 ```c
@@ -66,6 +100,14 @@ int pthread_mutexattr_setpshared(pthread_mutexattr_t *attr, int pshared);
 ```
 
 Use `PTHREAD_PROCESS_SHARED` when the mutex is stored in shared memory and used across processes.
+
+What to pass:
+
+- `attr`
+  - initialized mutex attribute object
+- `pshared`
+  - `PTHREAD_PROCESS_PRIVATE` for one-process use
+  - `PTHREAD_PROCESS_SHARED` when the mutex lives in shared memory
 
 ### `pthread_mutexattr_setrobust`
 
@@ -75,6 +117,16 @@ int pthread_mutexattr_setrobust(pthread_mutexattr_t *attr, int robust);
 
 Use `PTHREAD_MUTEX_ROBUST` when the owner may die while holding the mutex.
 
+What to pass:
+
+- `attr`
+  - initialized mutex attribute object
+- `robust`
+  - `PTHREAD_MUTEX_STALLED` for normal non-robust behavior
+  - `PTHREAD_MUTEX_ROBUST` for crash-aware behavior
+
+In these labs, choose `PTHREAD_MUTEX_ROBUST` if a process may `abort()` while holding the lock.
+
 ### `pthread_mutex_consistent`
 
 ```c
@@ -82,6 +134,15 @@ int pthread_mutex_consistent(pthread_mutex_t *mutex);
 ```
 
 Repairs a robust mutex after `pthread_mutex_lock()` returned `EOWNERDEAD`.
+
+What to pass:
+
+- `mutex`
+  - the robust mutex that returned `EOWNERDEAD` and is now locked by the current caller
+
+When to use:
+
+- only after fixing the shared state guarded by that mutex
 
 ## Example 1: Ordinary Mutex
 

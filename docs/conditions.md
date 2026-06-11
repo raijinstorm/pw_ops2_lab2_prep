@@ -29,6 +29,14 @@ Arguments:
 - `cond`: condition variable to initialize
 - `attr`: attributes, or `NULL`
 
+What to pass:
+
+- `cond`
+  - address of the condition variable object
+- `attr`
+  - pass `NULL` for a normal thread-only condition variable
+  - pass a configured `pthread_condattr_t` with `PTHREAD_PROCESS_SHARED` when the condition variable lives in shared memory
+
 ### `pthread_condattr_init`
 
 ```c
@@ -37,6 +45,11 @@ int pthread_condattr_init(pthread_condattr_t *attr);
 
 Creates the attribute object.
 
+What to pass:
+
+- `attr`
+  - address of a `pthread_condattr_t` variable
+
 ### `pthread_condattr_setpshared`
 
 ```c
@@ -44,6 +57,16 @@ int pthread_condattr_setpshared(pthread_condattr_t *attr, int pshared);
 ```
 
 Use `PTHREAD_PROCESS_SHARED` when the condition variable is stored in shared memory and used by multiple processes.
+
+What to pass:
+
+- `attr`
+  - initialized attribute object
+- `pshared`
+  - `PTHREAD_PROCESS_PRIVATE` for ordinary process-local use
+  - `PTHREAD_PROCESS_SHARED` for shared-memory use across processes
+
+In these labs, pass `PTHREAD_PROCESS_SHARED` for channel condition variables.
 
 ### `pthread_cond_wait`
 
@@ -58,6 +81,19 @@ What it does:
 - when awakened, re-locks `mutex`
 - returns with the mutex still locked
 
+What to pass:
+
+- `cond`
+  - the condition variable associated with the event you are waiting for
+- `mutex`
+  - the mutex protecting the shared state being checked
+
+Use the same mutex for:
+
+- the `while` condition check
+- the `pthread_cond_wait()` call
+- the shared-state update done by the signaling side
+
 ### `pthread_cond_signal`
 
 ```c
@@ -65,6 +101,16 @@ int pthread_cond_signal(pthread_cond_t *cond);
 ```
 
 Wakes one waiting thread or process.
+
+What to pass:
+
+- `cond`
+  - the condition variable for the waiters you want to wake
+
+When to use:
+
+- when one state change should let exactly one waiter continue
+- example: one producer wrote one message, so one consumer may wake
 
 ### `pthread_cond_broadcast`
 
@@ -74,6 +120,17 @@ int pthread_cond_broadcast(pthread_cond_t *cond);
 
 Wakes all waiters.
 
+What to pass:
+
+- `cond`
+  - the condition variable whose waiters should all wake up
+
+When to use:
+
+- shutdown
+- depletion
+- global state changes where every waiter must re-check the condition
+
 ### `pthread_cond_destroy`
 
 ```c
@@ -81,6 +138,11 @@ int pthread_cond_destroy(pthread_cond_t *cond);
 ```
 
 Destroys the condition variable after everyone is done with it.
+
+What to pass:
+
+- `cond`
+  - the condition variable object to destroy
 
 ## Basic Wait Pattern
 
